@@ -1,36 +1,32 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 本の図解サービス（検証版）
 
-## Getting Started
+設計書：「本の図解サービス 本番実装設計書（v0.1）」。いまは進め方の「1. 土台」。
 
-First, run the development server:
+## 動かす
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000/admin
+npm test           # 図解の自動チェック・DBの権限を確かめる
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Supabase の契約前でも動くように、既定では手元のPostgres（PGlite、`.local/pgdata`）を使う。
+初回起動時に `supabase/migrations` と `supabase/seed.sql` を流す。やり直すときは `npm run db:reset`。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 中身
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| 場所 | 中身 |
+| --- | --- |
+| `supabase/migrations/0001_init.sql` | テーブル・公開の制約・権限（RLS） |
+| `supabase/seed.sql` | 試作206冊の初期データ（自動生成。すべて下書き） |
+| `src/lib/diagram/` | 図解の描画関数（試作の型テンプレート12種と自動チェックを移植） |
+| `src/lib/thinking.ts` | 思考の型 v0 と、図解の型との対応 |
+| `src/app/admin/` | 管理画面（一覧・確認して公開・思考の型の確定） |
+| `scripts/extract-prototype.cjs` | 試作から `data/prototype-seed.json` を書き出す |
+| `scripts/build-seed.ts` | JSON から `seed.sql` を作る（図解の自動チェックも走らせる） |
 
-## Learn More
+## 決まりごと
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- 試作から入れた中身はすべて「下書き・出典=試作」。人が確認するまで読者には見えない。
+- 自動チェックを通らない図はデータベースの制約で公開できない。図解のない本も公開しない。
+- 思考の型は図解の型からの自動割り当てを初期値にし、確認者が確定する。直した件数は `source='human'` で数える。
