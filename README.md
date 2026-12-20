@@ -30,3 +30,24 @@ Supabase の契約前でも動くように、既定では手元のPostgres（PGl
 - 試作から入れた中身はすべて「下書き・出典=試作」。人が確認するまで読者には見えない。
 - 自動チェックを通らない図はデータベースの制約で公開できない。図解のない本も公開しない。
 - 思考の型は図解の型からの自動割り当てを初期値にし、確認者が確定する。直した件数は `source='human'` で数える。
+
+## 本番（Supabase ＋ Vercel）
+
+環境変数（Vercel の Project Settings → Environment Variables）：
+
+| 名前 | 値 |
+| --- | --- |
+| `DATA_MODE` | `supabase` |
+| `DATABASE_URL` | Supabase の接続文字列（Connect → Transaction pooler、ポート 6543） |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase の Project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase の anon（public）キー |
+| `SETUP_TOKEN` | 初回セットアップ用の合言葉。終わったら消す |
+
+初回だけ：
+
+1. Supabase の Authentication → Users → Add user で、自分のメールの利用者を作る（Auto Confirm）。
+2. `https://<VercelのURL>/api/setup?token=<SETUP_TOKEN>&editor=<自分のメール>` を開く。テーブル・初期データが入り、自分が作り手になる。
+3. Vercel から `SETUP_TOKEN` を消して再デプロイする（セットアップの入口が閉じる）。
+4. `/login` でメールにリンクを送ってログインする。
+
+管理画面はサーバーからデータベースに直接つなぐ（RLS を通らない）。そのため、画面と操作の入口で「作り手か」を必ず確かめている（`src/lib/auth.ts`）。
