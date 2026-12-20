@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { counts, listBooks, type BookRow } from "@/lib/admin";
+import { DATA_MODE } from "@/lib/db";
 import s from "./admin.module.css";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <div className={s.wrap}>
       <div className={s.top}>
         <h1>管理画面</h1>
-        <span className={s.tag}>手元のデータベースで動作中・公開検証版</span>
+        <span className={s.tag}>{DATA_MODE === "supabase" ? "Supabase" : "手元のデータベース"}で動作中・公開検証版</span>
       </div>
 
       <div className={s.stats}>
