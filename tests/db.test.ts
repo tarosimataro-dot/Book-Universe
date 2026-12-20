@@ -20,17 +20,18 @@ async function as<T>(uid: string, sql: string): Promise<T[]> {
 beforeAll(async () => {
   await db.exec(`
     create schema auth;
-    create table auth.users (id uuid primary key);
+    create table auth.users (id uuid primary key, email text);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.uid', true), '')::uuid $$;
     create role authenticated; create role anon;
   `);
   await db.exec(readFileSync("supabase/migrations/0001_init.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/0002_auth_profiles.sql", "utf8"));
   await db.exec(readFileSync("supabase/seed.sql", "utf8"));
   await db.exec(`
     grant usage on schema public, auth to authenticated;
     grant select, insert, update, delete on all tables in schema public to authenticated;
-    insert into auth.users values ('${READER}'), ('${EDITOR}');
-    insert into profiles (id, display_name, role) values ('${READER}', '読者', 'reader'), ('${EDITOR}', '作り手', 'editor');
+    insert into auth.users (id, email) values ('${READER}', 'reader@example.invalid'), ('${EDITOR}', 'editor@example.invalid');
+    update profiles set role='editor' where id='${EDITOR}';
   `);
 }, 60_000);
 
@@ -47,6 +48,13 @@ describe("初期データ", () => {
   it("図解のない本が数えられる", async () => {
     const r = await db.query<{ n: number }>(`select count(*)::int n from books b where not exists (select 1 from diagrams d where d.book_id=b.id)`);
     expect(r.rows[0].n).toBe(35);
+  });
+});
+
+describe("利用者", () => {
+  it("ログインした人には自動で読者の記録ができる", async () => {
+    const r = await db.query<{ role: string; display_name: string }>(`select role, display_name from profiles where id='${READER}'`);
+    expect(r.rows[0]).toEqual({ role: "reader", display_name: "reader" });
   });
 });
 
